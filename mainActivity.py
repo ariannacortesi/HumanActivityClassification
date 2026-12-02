@@ -1,4 +1,4 @@
-"""FORTH-TRACE laboratory assignment - Part A and Part B (through exercise 2.1)."""
+"""FORTH-TRACE laboratory assignment - Part A and Part B (through exercise 2.2)."""
 
 from pathlib import Path
 
@@ -9,6 +9,7 @@ from scipy import stats
 from sklearn.cluster import DBSCAN
 from sklearn.datasets import load_iris
 from sklearn.dummy import DummyClassifier
+from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.metrics import confusion_matrix, recall_score, precision_score, f1_score
 from sklearn.model_selection import KFold, train_test_split
@@ -640,6 +641,58 @@ def iris_baselines(X, y):
         }, index=["Macro recall", "Macro precision", "Macro F1-score"]).round(4))
 
 
+# B.2.2.1: Keep all four features and the default kNN parameters except k.
+def iris_knn(X, y):
+    labels = np.unique(y)
+    rows = []
+    for k in range(1, 16, 2):
+        model = KNeighborsClassifier(n_neighbors=k)
+        model.fit(X, y)
+        predicted = model.predict(X)
+        training_f1 = calculate_f1(y, predicted, labels)
+        print(f"\nB.2.2.1 - kNN k={k}: train-only")
+        print("Confusion matrix:\n", calculate_confusion_matrix(y, predicted, labels))
+        print("Macro recall:", round(calculate_recall(y, predicted, labels), 4))
+        print("Macro precision:", round(calculate_precision(y, predicted, labels), 4))
+        print("Macro F1-score:", round(training_f1, 4))
+
+        matrices, scores = [], []
+        for repetition in range(10):
+            # Use the same 100 splits for every k and for the baseline models.
+            for train, test in k_fold_data(X, seed=42 + repetition):
+                model.fit(X[train], y[train])
+                predicted = model.predict(X[test])
+                matrices.append(calculate_confusion_matrix(y[test], predicted, labels))
+                scores.append([
+                    calculate_recall(y[test], predicted, labels),
+                    calculate_precision(y[test], predicted, labels),
+                    calculate_f1(y[test], predicted, labels),
+                ])
+        matrices = np.array(matrices)
+        scores = np.array(scores)
+        print(f"\nB.2.2.1 - kNN k={k}: 10x10-fold cross-validation")
+        print("Mean confusion matrix:\n", matrices.mean(axis=0).round(4))
+        print("Confusion matrix SD:\n", matrices.std(axis=0).round(4))
+        print(pd.DataFrame({
+            "mean": scores.mean(axis=0), "SD": scores.std(axis=0)
+        }, index=["Macro recall", "Macro precision", "Macro F1-score"]).round(4))
+        rows.append([k, training_f1, scores[:, 2].mean(), scores[:, 2].std()])
+
+    # B.2.2.2: Compare fitting the training samples with predicting unseen samples.
+    results = pd.DataFrame(rows, columns=["k", "train F1", "CV F1", "CV F1 SD"])
+    results["train-CV gap"] = results["train F1"] - results["CV F1"]
+    print("\nB.2.2.2 - Bias-variance comparison")
+    print(results.round(4).to_string(index=False))
+    best = results.loc[results["CV F1"].idxmax()]
+    print(f"Highest mean CV F1 among tested values: k={int(best['k'])}.")
+    print("k=1 memorizes the training samples: perfect train-only results do not imply perfect generalization.")
+    print("Small k gives flexible boundaries (low bias, potentially high variance).")
+    print("Larger k smooths the boundaries (higher bias, potentially lower variance).")
+    print("A train-CV gap suggests overfitting; poor scores in both settings suggest underfitting.")
+    print("Fold SD describes score variability, not a direct measurement of model variance.")
+    return results
+
+
 def part_b():
     # Demonstrate the splitting functions on Iris, used in the next exercise.
     iris = load_iris()
@@ -679,6 +732,7 @@ def part_b():
     print("Macro F1-score:", round(calculate_f1(y_true, y_predicted), 4))
 
     iris_baselines(X, y)
+    iris_knn(X, y)
 
 
 

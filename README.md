@@ -35,7 +35,7 @@ Run the script:
 python mainActivity.py
 ```
 
-The script runs Part A followed by exercises B.1 and B.2.1. It processes all 75 recordings, prints the results in the terminal and displays the plots at the end. The `main()` function calls `part_a()` and `part_b()` in this order.
+The script runs Part A followed by exercises B.1 through B.2.2. It processes all 75 recordings, prints the results in the terminal and displays the plots at the end. The `main()` function calls `part_a()` and `part_b()` in this order.
 
 ## Part B - Exercise 1
 
@@ -46,6 +46,10 @@ The example uses Iris to demonstrate the splits and a small set of known predict
 ## Implementation choices
 
 Exercise B.2.1 uses all four Iris features to compare a uniform random classifier (`DummyClassifier`) with OneR approximated by a one-level tree (`DecisionTreeClassifier(max_depth=1)`). Both are evaluated on the training data and with ten repetitions of 10-fold cross-validation, using the same splits. The output reports macro metrics and confusion matrices, including their means and population standard deviations across the 100 test folds. Each repetition uses a different reproducible seed.
+
+Exercise B.2.2 evaluates kNN for k = 1, 3, 5, ..., 15 on all four Iris features, with the other classifier parameters left at their defaults. Features are used in their original units. Train-only and 10x10CV use the same metrics and splits as the baselines. Each k has a mean and population standard deviation for the confusion matrices and macro metrics across all 100 folds. A final table compares training F1, cross-validation F1, its standard deviation and the train-CV gap to discuss bias, variance, underfitting and overfitting.
+
+For B.2.2.2, the reproducible run gives train F1 = 1.0000 and CV F1 = 0.9524 for k=1, the largest train-CV gap (0.0476), consistent with greater overfitting. At k=11, mean CV F1 reaches 0.9668 with SD 0.0524, compared with SD 0.0632 at k=1. This is consistent with smoother boundaries giving more stable predictions. There is no clear underfitting in the tested range: training and CV scores remain high, including at k=15 (CV F1 = 0.9665). The difference between k=11 and k=15 is very small; these results alone do not establish a significant advantage. Fold SD measures score variability, not model variance directly.
 
 To run only the implemented Part B exercises:
 
