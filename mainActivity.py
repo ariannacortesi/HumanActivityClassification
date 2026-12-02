@@ -1,4 +1,4 @@
-"""FORTH-TRACE laboratory assignment - Part A and Part B (exercise 1)."""
+"""FORTH-TRACE laboratory assignment - Part A and Part B (through exercise 2.1)."""
 
 from pathlib import Path
 
@@ -8,6 +8,8 @@ import pandas as pd
 from scipy import stats
 from sklearn.cluster import DBSCAN
 from sklearn.datasets import load_iris
+from sklearn.dummy import DummyClassifier
+from sklearn.tree import DecisionTreeClassifier
 from sklearn.metrics import confusion_matrix, recall_score, precision_score, f1_score
 from sklearn.model_selection import KFold, train_test_split
 from sklearn.preprocessing import MinMaxScaler, StandardScaler
@@ -568,8 +570,8 @@ def train_validation_test_data(X, y, train_size=0.4, validation_size=0.3, test_s
 
 
 # B.1.1.2: Each sample belongs to the test set exactly once in a K-fold split.
-def k_fold_data(X, n_splits=10):
-    folds = KFold(n_splits=n_splits, shuffle=True, random_state=42)
+def k_fold_data(X, n_splits=10, seed=42):
+    folds = KFold(n_splits=n_splits, shuffle=True, random_state=seed)
     return folds.split(X)
 
 
@@ -594,6 +596,48 @@ def calculate_precision(y_true, y_predicted, labels=None):
 def calculate_f1(y_true, y_predicted, labels=None):
     f1 = f1_score(y_true, y_predicted, labels=labels, average="macro", zero_division=0)
     return f1
+
+
+# B.2.1: Compare random predictions and a one-level tree on all Iris features.
+def iris_baselines(X, y):
+    labels = np.unique(y)
+    models = {
+        "Random": DummyClassifier(strategy="uniform", random_state=42),
+        "OneR (one-level tree)": DecisionTreeClassifier(max_depth=1, random_state=42),
+    }
+    for name, model in models.items():
+        # Train-only: fit and evaluate on the same samples.
+        model.fit(X, y)
+        predicted = model.predict(X)
+        print(f"\nB.2.1 - {name}: train-only")
+        print("Confusion matrix:\n", calculate_confusion_matrix(y, predicted, labels))
+        print("Macro recall:", round(calculate_recall(y, predicted, labels), 4))
+        print("Macro precision:", round(calculate_precision(y, predicted, labels), 4))
+        print("Macro F1-score:", round(calculate_f1(y, predicted, labels), 4))
+
+        matrices, scores = [], []
+        for repetition in range(10):
+            # Both models use the same splits, with a new seed at each repetition.
+            for fold, (train, test) in enumerate(k_fold_data(X, seed=42 + repetition)):
+                model.set_params(random_state=42 + 10 * repetition + fold)
+                model.fit(X[train], y[train])
+                predicted = model.predict(X[test])
+                matrices.append(calculate_confusion_matrix(y[test], predicted, labels))
+                scores.append([
+                    calculate_recall(y[test], predicted, labels),
+                    calculate_precision(y[test], predicted, labels),
+                    calculate_f1(y[test], predicted, labels),
+                ])
+
+        # Summarize all 100 test folds. Matrix entries are counts per fold.
+        matrices = np.array(matrices)
+        scores = np.array(scores)
+        print(f"\nB.2.1 - {name}: 10x10-fold cross-validation")
+        print("Mean confusion matrix:\n", matrices.mean(axis=0).round(4))
+        print("Confusion matrix SD:\n", matrices.std(axis=0).round(4))
+        print(pd.DataFrame({
+            "mean": scores.mean(axis=0), "SD": scores.std(axis=0)
+        }, index=["Macro recall", "Macro precision", "Macro F1-score"]).round(4))
 
 
 def part_b():
@@ -633,6 +677,8 @@ def part_b():
     print("Macro recall:", round(calculate_recall(y_true, y_predicted), 4))
     print("Macro precision:", round(calculate_precision(y_true, y_predicted), 4))
     print("Macro F1-score:", round(calculate_f1(y_true, y_predicted), 4))
+
+    iris_baselines(X, y)
 
 
 

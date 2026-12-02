@@ -35,7 +35,7 @@ Run the script:
 python mainActivity.py
 ```
 
-The script runs Part A followed by exercise B.1. It processes all 75 recordings, prints the results in the terminal and displays the plots at the end. The `main()` function calls `part_a()` and `part_b()` in this order.
+The script runs Part A followed by exercises B.1 and B.2.1. It processes all 75 recordings, prints the results in the terminal and displays the plots at the end. The `main()` function calls `part_a()` and `part_b()` in this order.
 
 ## Part B - Exercise 1
 
@@ -44,6 +44,14 @@ The Part B section of `mainActivity.py` implements Train-Test, Train-Validation-
 The example uses Iris to demonstrate the splits and a small set of known predictions to demonstrate the metrics.
 
 ## Implementation choices
+
+Exercise B.2.1 uses all four Iris features to compare a uniform random classifier (`DummyClassifier`) with OneR approximated by a one-level tree (`DecisionTreeClassifier(max_depth=1)`). Both are evaluated on the training data and with ten repetitions of 10-fold cross-validation, using the same splits. The output reports macro metrics and confusion matrices, including their means and population standard deviations across the 100 test folds. Each repetition uses a different reproducible seed.
+
+To run only the implemented Part B exercises:
+
+```sh
+python -c "import mainActivity; mainActivity.part_b()"
+```
 
 The group implementations are combined in `mainActivity.py`. K-means and PCA use explicit NumPy steps. The original versions remain available in the Git history.
 
